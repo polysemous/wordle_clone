@@ -12,6 +12,7 @@ import type {
   PlayerProfile,
   PlayerStats,
   PlayMode,
+  TodayPlayerResult,
 } from "@/lib/types";
 import { dailyShareText, iPhoneMessageUrl } from "@/lib/share";
 
@@ -30,6 +31,11 @@ interface Bootstrap {
 interface LeaderboardPayload {
   mostSolved: LeaderboardEntry[];
   bestAverage: LeaderboardEntry[];
+}
+
+interface TodayPlayersPayload {
+  today: string;
+  players: TodayPlayerResult[];
 }
 
 interface SessionChoice {
@@ -311,8 +317,60 @@ function GameView({
           </>
         )}
       </div>
+      <TodayPlayersPanel refreshKey={`${bootstrap.today}:${game?.status ?? "ready"}`} />
     </section>
   );
+}
+
+function TodayPlayersPanel({ refreshKey }: { refreshKey: string }) {
+  const [data, setData] = useState<TodayPlayersPayload | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    jsonFetch<TodayPlayersPayload>("/api/today", { cache: "no-store" })
+      .then((result) => {
+        if (active) {
+          setData(result);
+          setError("");
+        }
+      })
+      .catch((reason) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Unable to load today's players.");
+      });
+    return () => { active = false; };
+  }, [refreshKey]);
+
+  return (
+    <aside className="today-players" aria-label="Today's player results">
+      <div className="today-players-heading">
+        <p className="overline">Today’s players</p>
+        <span>{data ? `${data.players.filter((player) => player.status !== "not-played").length} played` : "Loading…"}</span>
+      </div>
+      {error ? (
+        <p className="today-players-error">{error}</p>
+      ) : !data ? (
+        <p className="today-players-loading">Loading today’s results…</p>
+      ) : (
+        <ul className="today-player-list">
+          {data.players.map((player) => (
+            <li key={player.playerId} className={`today-player ${player.status}`}>
+              <span className="today-player-avatar">{player.displayName.charAt(0).toUpperCase()}</span>
+              <span className="today-player-name">{player.displayName}</span>
+              <span className="today-player-result">{todayResultLabel(player)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
+  );
+}
+
+function todayResultLabel(player: TodayPlayerResult): string {
+  if (player.status === "won") return `Won · ${player.score ?? 6} ${player.score === 1 ? "move" : "moves"}`;
+  if (player.status === "lost" || player.status === "abandoned") return "Lost · 6";
+  if (player.status === "in-progress") return "Playing";
+  return "Not yet played";
 }
 
 function GameBoard({

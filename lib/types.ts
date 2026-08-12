@@ -57,6 +57,15 @@ export interface LeaderboardEntry extends PlayerStats {
   displayName: string;
 }
 
+export type TodayPlayerStatus = PlayStatus | "not-played";
+
+export interface TodayPlayerResult {
+  playerId: string;
+  displayName: string;
+  status: TodayPlayerStatus;
+  score: number | null;
+}
+
 export interface GameSnapshot {
   playId: string;
   puzzleKey: string;

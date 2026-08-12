@@ -3,6 +3,7 @@ import type {
   Play,
   Player,
   PlayerStats,
+  TodayPlayerResult,
 } from "./types";
 
 const completed = (play: Play) => play.status !== "in-progress";
@@ -70,4 +71,40 @@ export function buildLeaderboard(
         (a.averageScore ?? 6) - (b.averageScore ?? 6) || b.wins - a.wins,
     ),
   };
+}
+
+export function buildTodayPlayerResults(
+  players: Player[],
+  plays: Play[],
+  today: string,
+): TodayPlayerResult[] {
+  const todayPlays = new Map(
+    plays
+      .filter((play) => play.counted && play.puzzleKey === today)
+      .map((play) => [play.userId, play]),
+  );
+  const statusOrder: Record<TodayPlayerResult["status"], number> = {
+    won: 0,
+    lost: 1,
+    abandoned: 1,
+    "in-progress": 2,
+    "not-played": 3,
+  };
+
+  return players
+    .map((player): TodayPlayerResult => {
+      const play = todayPlays.get(player.id);
+      return {
+        playerId: player.id,
+        displayName: player.displayName,
+        status: play?.status ?? "not-played",
+        score: play?.score ?? null,
+      };
+    })
+    .sort(
+      (a, b) =>
+        statusOrder[a.status] - statusOrder[b.status]
+        || (a.status === "won" ? (a.score ?? 6) - (b.score ?? 6) : 0)
+        || a.displayName.localeCompare(b.displayName),
+    );
 }
