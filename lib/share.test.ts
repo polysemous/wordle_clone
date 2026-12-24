@@ -1,7 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { dailyShareText, iPhoneMessageUrl } from "./share";
+import type { Evaluation } from "./types";
+
+const evaluations: Evaluation[] = [
+  { guess: "stone", states: ["absent", "present", "absent", "correct", "present"] },
+  { guess: "faith", states: ["correct", "correct", "correct", "correct", "correct"] },
+];
 
 describe("dailyShareText", () => {
+  it("shares the actual colored grid without revealing guesses or the solution", () => {
+    const text = dailyShareText("KC", 2, evaluations);
+    expect(text).toBe("KC solved today’s Daily Word in 2/6 moves! See if you can do better!\n\n⬜🟨⬜🟩🟨\n🟩🟩🟩🟩🟩");
+    expect(text).not.toContain("stone");
+    expect(text).not.toContain("faith");
+  });
+
+  it("preserves the grid and line breaks in the Messages body", () => {
+    const link = iPhoneMessageUrl("KC & family", 2, "https://wordle.madsen7.com", evaluations);
+    expect(decodeURIComponent(link.split("body=")[1])).toBe(
+      `${dailyShareText("KC & family", 2, evaluations)}\nhttps://wordle.madsen7.com`,
+    );
+    expect(link).not.toContain("\n");
+  });
+
   it("creates a spoiler-free challenge message", () => {
     expect(dailyShareText("KC", 3)).toBe(
       "KC solved today’s Daily Word in 3/6 moves! See if you can do better!",

@@ -474,7 +474,7 @@ function PracticeChoice({ countedToday, playerName, onPractice, busy }: { counte
       <h2>{countedToday?.status === "won" ? `Solved in ${countedToday.score}` : "Today counts as 6"}</h2>
       <p>You’re welcome to keep playing. Additional games are practice only and will not affect the leaderboard.</p>
       <div className="choice-actions">
-        {shareScore !== null && <ShareResultButton playerName={playerName} score={shareScore} />}
+        {shareScore !== null && <ShareResultButton playerName={playerName} score={shareScore} evaluations={countedToday?.evaluations ?? []} />}
         <button className="primary-button" disabled={busy} onClick={() => onPractice("daily-replay")}>Play today’s word again</button>
         <button className="secondary-button" disabled={busy} onClick={() => onPractice("archive")}>Surprise me with a past word</button>
       </div>
@@ -496,7 +496,7 @@ function ResultCard({ game, playerName, onPractice, busy }: { game: GameSnapshot
       {game.verse && <blockquote className="verse-text">“{game.verse}”<cite>{game.reference} · WEB</cite></blockquote>}
       <p className="result-note">{game.counted ? "This result counts toward your leaderboard standing." : "A practice result—your leaderboard score stays unchanged."}</p>
       <div className="choice-actions">
-        {shareScore !== null && <ShareResultButton playerName={playerName} score={shareScore} />}
+        {shareScore !== null && <ShareResultButton playerName={playerName} score={shareScore} evaluations={game.evaluations} />}
         <button className="primary-button" disabled={busy} onClick={() => onPractice("daily-replay")}>Play today again</button>
         <button className="secondary-button" disabled={busy} onClick={() => onPractice("archive")}>Random past puzzle</button>
       </div>
@@ -504,12 +504,12 @@ function ResultCard({ game, playerName, onPractice, busy }: { game: GameSnapshot
   );
 }
 
-function ShareResultButton({ playerName, score }: { playerName: string; score: number }) {
+function ShareResultButton({ playerName, score, evaluations }: { playerName: string; score: number; evaluations: Evaluation[] }) {
   const [shareMessage, setShareMessage] = useState("");
 
   const shareResult = async () => {
     if (typeof window === "undefined") return;
-    const text = dailyShareText(playerName, score);
+    const text = dailyShareText(playerName, score, evaluations);
     const url = window.location.origin;
     const shareBody = `${text}\n${url}`;
     setShareMessage("");
@@ -517,7 +517,7 @@ function ShareResultButton({ playerName, score }: { playerName: string; score: n
     const isIPhone = /iPad|iPhone|iPod/.test(navigator.userAgent)
       || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1);
     if (isIPhone) {
-      window.location.assign(iPhoneMessageUrl(playerName, score, url));
+      window.location.assign(iPhoneMessageUrl(playerName, score, url, evaluations));
       return;
     }
 
